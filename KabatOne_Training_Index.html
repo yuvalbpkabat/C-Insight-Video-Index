@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KabatOne – C-Insight Training Library</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#eef2f7;color:#1a2332;min-height:100vh}
+
+/* HEADER */
+header{background:linear-gradient(135deg,#002d54 0%,#003e6f 60%,#005291 100%);padding:18px 32px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 3px 12px rgba(0,0,0,.3);position:sticky;top:0;z-index:100}
+.brand{display:flex;align-items:center;gap:14px}
+.logo-mark{width:44px;height:44px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:#003e6f;letter-spacing:-1px;flex-shrink:0}
+.brand-text{display:flex;flex-direction:column}
+.brand-name{font-size:1.35rem;font-weight:700;color:#fff;letter-spacing:.5px;line-height:1.1}
+.brand-sub{font-size:.72rem;color:rgba(255,255,255,.65);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+.lang-toggle{display:flex;background:rgba(255,255,255,.12);border-radius:20px;padding:3px}
+.lang-btn{border:none;background:transparent;color:rgba(255,255,255,.65);padding:5px 16px;border-radius:17px;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:.5px}
+.lang-btn.active{background:#fff;color:#003e6f}
+
+/* CONTROLS */
+.controls{background:#fff;border-bottom:1px solid #dce4ef;padding:16px 32px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;position:sticky;top:81px;z-index:99;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.search-wrap{position:relative;flex:1;min-width:260px;max-width:480px}
+.search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#8a9bb0;pointer-events:none}
+#search{width:100%;padding:9px 12px 9px 38px;border:1.5px solid #dce4ef;border-radius:8px;font-size:.92rem;outline:none;background:#f7f9fc;transition:border-color .2s}
+#search:focus{border-color:#003e6f;background:#fff}
+.filter-pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{border:1.5px solid #dce4ef;background:#f7f9fc;color:#556;padding:5px 13px;border-radius:20px;font-size:.78rem;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap;letter-spacing:.3px}
+.pill:hover{border-color:#003e6f;color:#003e6f;background:#eef3fa}
+.pill.active{background:#003e6f;color:#fff;border-color:#003e6f}
+.pill[data-cat="tasks"].active{background:#c0392b;border-color:#c0392b}
+.pill[data-cat="events"].active{background:#d35400;border-color:#d35400}
+.pill[data-cat="video"].active{background:#7d3c98;border-color:#7d3c98}
+.pill[data-cat="lists"].active{background:#1e8449;border-color:#1e8449}
+.pill[data-cat="map"].active{background:#1a5276;border-color:#1a5276}
+.pill[data-cat="shift"].active{background:#117a65;border-color:#117a65}
+.pill[data-cat="investigation"].active{background:#922b21;border-color:#922b21}
+.pill[data-cat="new"].active{background:#b7770d;border-color:#b7770d}
+
+/* RESULTS BAR */
+.results-bar{padding:10px 32px;font-size:.8rem;color:#7a8a9a;display:flex;align-items:center;gap:8px}
+.results-bar strong{color:#1a2332}
+
+/* SECTION HEADER */
+.section-head{padding:12px 32px 4px;font-size:.7rem;font-weight:700;color:#8a9bb0;letter-spacing:2px;text-transform:uppercase}
+
+/* GRID */
+.video-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;padding:0 32px 40px;align-content:start}
+
+/* CARD */
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.07);display:flex;flex-direction:column;overflow:hidden;transition:box-shadow .2s,transform .15s;border:1.5px solid transparent}
+.card:hover{box-shadow:0 6px 20px rgba(0,0,0,.12);transform:translateY(-2px);border-color:#dce4ef}
+.card-top{display:flex;align-items:flex-start;gap:12px;padding:14px 14px 10px}
+.num-badge{width:46px;height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.88rem;font-weight:800;color:#fff;flex-shrink:0;letter-spacing:.5px;cursor:pointer;user-select:none;position:relative;transition:opacity .15s}
+.num-badge:hover::after{content:'Copy #';position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:.6rem;background:#333;color:#fff;padding:2px 6px;border-radius:4px;white-space:nowrap;pointer-events:none}
+.num-badge:active{opacity:.75}
+.num-badge.cat-tasks{background:#c0392b}
+.num-badge.cat-events{background:#d35400}
+.num-badge.cat-video{background:#7d3c98}
+.num-badge.cat-lists{background:#1e8449}
+.num-badge.cat-map{background:#1a5276}
+.num-badge.cat-shift{background:#117a65}
+.num-badge.cat-investigation{background:#922b21}
+.num-badge.cat-new{background:#b7770d;font-size:.65rem;text-align:center;line-height:1.2;padding:4px}
+.card-info{flex:1;min-width:0}
+.cat-tag{display:inline-block;font-size:.65rem;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:2px 7px;border-radius:4px;margin-bottom:5px;color:#fff}
+.cat-tag.cat-tasks{background:#c0392b}
+.cat-tag.cat-events{background:#d35400}
+.cat-tag.cat-video{background:#7d3c98}
+.cat-tag.cat-lists{background:#1e8449}
+.cat-tag.cat-map{background:#1a5276}
+.cat-tag.cat-shift{background:#117a65}
+.cat-tag.cat-investigation{background:#922b21}
+.cat-tag.cat-new{background:#b7770d}
+.card-title{font-size:.95rem;font-weight:700;color:#1a2332;line-height:1.3;margin-bottom:3px}
+.card-dur{font-size:.73rem;color:#8a9bb0;font-weight:600}
+.card-desc{font-size:.8rem;color:#556677;line-height:1.5;padding:10px 14px;border-top:1px solid #f0f4f8}
+.card-actions{padding:8px 14px 12px;display:flex;gap:8px}
+.btn-play{flex:1;background:#003e6f;color:#fff;border:none;padding:7px 12px;border-radius:7px;font-size:.82rem;font-weight:600;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;transition:background .15s}
+.btn-play:hover{background:#00529a}
+
+/* EMPTY STATE */
+.empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:#8a9bb0}
+.empty h3{font-size:1.1rem;margin-bottom:6px;color:#556677}
+
+/* HIGHLIGHT */
+mark{background:#fff3a3;border-radius:2px;padding:0 1px}
+
+@media(max-width:600px){
+  header{padding:12px 16px}.controls{padding:12px 16px}.video-grid{padding:0 12px 32px;grid-template-columns:1fr}.results-bar{padding:8px 16px}.section-head{padding:10px 16px 2px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo-mark">K</div>
+    <div class="brand-text">
+      <span class="brand-name">KabatOne</span>
+      <span class="brand-sub">C-Insight · Training Library</span>
+    </div>
+  </div>
+  <div class="lang-toggle">
+    <button class="lang-btn active" onclick="setLang('en')">EN</button>
+    <button class="lang-btn" onclick="setLang('es')">ES</button>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="search-wrap">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="search" placeholder="Search by number, title or keyword…" oninput="render()">
+  </div>
+  <div class="filter-pills" id="pills"></div>
+</div>
+
+<div class="results-bar" id="results-bar"></div>
+<div id="output"></div>
+
+<script>
+// ── Base URL for video files ───────────────────────────────────────────────
+// Leave empty ('') to use relative paths (HTML must be in the same folder as EN/ ES/).
+// Set to your SharePoint/OneDrive folder URL to host the HTML anywhere, e.g.:
+//   'https://yourcompany.sharepoint.com/sites/Training/Shared Documents/Video'
+const BASE_URL = 'https://symkabat.sharepoint.com/sites/Operation/Documentos%20compartidos/Training/Video';
+
+const CATS = [
+  {id:'all',         label:'All Videos'},
+  {id:'tasks',       label:'Tasks'},
+  {id:'events',      label:'Events'},
+  {id:'video',       label:'Video'},
+  {id:'lists',       label:'Lists'},
+  {id:'map',         label:'Map'},
+  {id:'shift',       label:'Shift Mgmt'},
+  {id:'investigation',label:'Investigation'},
+  {id:'new',         label:'New Features'},
+];
+
+const CAT_LABELS = {
+  tasks:'Tasks', events:'Events', video:'Video', lists:'Lists',
+  map:'Map', shift:'Shift Mgmt', investigation:'Investigation', new:'New Feature'
+};
+
+// All filenames are exact matches to what's on disk.
+// encodeURIComponent handles spaces, commas, dots, parens, accents, etc.
+const VIDEOS = [
+  // ── TASKS 1–6 ──────────────────────────────────────────────────────────
+  {num:1, cat:'tasks', dur:'2:19',
+    en:{title:'Overview Task Panel',                        file:'EN/1-Overview Task Panel.mp4'},
+    es:{title:'Overview Panel Tareas',                      file:'ES/01-Overview Panel Tareas.mp4'},
+    desc:'Showing the task panel including filters, task pane, closing tasks'},
+
+  {num:2, cat:'tasks', dur:'2:47',
+    en:{title:'Create General Task',                        file:'EN/2-Create General Task.mp4'},
+    es:{title:'Crear Tarea General',                        file:'ES/2-Crear tarea general.mp4'},
+    desc:'Reviewing the form for a general task, including zone and related cameras. Showing full process of adding cameras'},
+
+  {num:3, cat:'tasks', dur:'2:30',
+    en:{title:'Create Patrol Task',                         file:'EN/3-Create Patrol task.mp4'},
+    es:{title:'Crear Tarea de Patrullaje',                  file:'ES/3-Crear tarea de patrullaje.mp4'},
+    desc:'Showing the full process of setting a patrol task'},
+
+  {num:4, cat:'tasks', dur:'2:06',
+    en:{title:'Edit Task Definition',                       file:'EN/4-Edit task definition.mp4'},
+    es:{title:'Editar Definición de Tarea',                 file:'ES/4-Editar definicion de tarea.mp4'},
+    desc:"Editing tasks' properties like name, priority, assignee etc."},
+
+  {num:5, cat:'tasks', dur:'1:57',
+    en:{title:'Assign and Reassign Tasks',                  file:'EN/5-Assign and Reassing tasks.mp4'},
+    es:{title:'Asignar y Reasignar Tareas',                 file:'ES/5-Asignar y reasignar tareas.mp4'},
+    desc:'Showing assigning and reassigning process including removing assignee'},
+
+  {num:6, cat:'tasks', dur:'2:59',
+    en:{title:'Handle Task',                                file:'EN/6-Handle Task (Start, Add Report and Complete).mp4'},
+    es:{title:'Manejar Tareas',                             file:'ES/6-Manejar Tareas_Iniciar Añadir Reporte y Completar.mp4'},
+    desc:'How to start, handle, add report, suspend, and complete a task'},
+
+  // ── EVENTS 7–21 ────────────────────────────────────────────────────────
+  {num:7, cat:'events', dur:'2:05',
+    en:{title:'Overview Event Panel',                       file:'EN/7.Overview Event Panel.mp4'},
+    es:{title:'Overview Panel de Eventos',                  file:'ES/7. Overview Panel de eventos.mp4'},
+    desc:'Reviewing the events screen including events table, procedures, media, timeline and additional information panes'},
+
+  {num:8, cat:'events', dur:'1:56',
+    en:{title:'Create Manual Event from Data Screen',       file:'EN/8. Create Manual event from Data screen.mp4'},
+    es:{title:'Crear Evento Manual Desde Pantalla de Datos',file:'ES/8.Crear Evento Manual Desde Pantalla de Datos.mp4'},
+    desc:'Reviewing the event creation form and process including location related video streams and images'},
+
+  {num:9, cat:'events', dur:'1:38',
+    en:{title:'Create Manual Event from Video Screen',      file:'EN/9. Create Manual event from Video screen.mp4'},
+    es:{title:'Crear Evento Manual Desde Pantalla de Video',file:'ES/9. Crear Evento  Manual Desde Pantalla de Video..mp4'},
+    desc:'The process of choosing camera and opening a manual event. Showing the event creation form'},
+
+  {num:10, cat:'events', dur:'1:31',
+    en:{title:'Create Manual Event from USAP Screen',       file:'EN/10. Create Manual Event from USAP Screen .mp4'},
+    es:{title:'Crear Evento Manual Desde Pantalla USAP',    file:'ES/10. Crear Evento Manual Desde Pantalla USAP.mp4'},
+    desc:'The process of opening event from the map including adding cameras. Mentioning also dispatching units'},
+
+  {num:11, cat:'events', dur:'1:37',
+    en:{title:'Automatic Events (LPR)',                     file:'EN/11-Automatic Events (LPR).mp4'},
+    es:{title:'Eventos Automáticos (LPR)',                  file:'ES/11-Eventos automáticos (LPR).mp4'},
+    desc:'Showing how an automatic LPR event pops up'},
+
+  {num:12, cat:'events', dur:'2:56',
+    en:{title:'Automatic Events CAD',                       file:'EN/12. Automatics events CAD.mp4'},
+    es:{title:'Eventos Automáticos CAD',                    file:'ES/12. Eventos automáticos CAD.mp4'},
+    desc:'Showing how a CAD event will be displayed in the data screen including details, multi-media pane etc. Also showing handling a CAD event and dispatching units'},
+
+  {num:13, cat:'events', dur:'1:24',
+    en:{title:'Automatic Events (C-Share)',                 file:'EN/13-Automatic events (C-Share).mp4'},
+    es:{title:'Eventos Automáticos (C-Share)',              file:'ES/13-Eventos automáticos (C-Share).mp4'},
+    desc:'Showing how C-Share event is displayed on data screen'},
+
+  {num:14, cat:'events', dur:'2:53',
+    en:{title:'Handle Events',                              file:'EN/14-Handle Events  (Handle, Clear, CAD Remarks - Add Notes).wmv'},
+    es:{title:'Manejar Eventos',                            file:'ES/14-Manejar Eeventos_Manejar, Soltar y Añadir Notas..wmv'},
+    desc:'Showing handling, managing and releasing events'},
+
+  {num:15, cat:'events', dur:'2:31',
+    en:{title:'Dispatch Unit – Change & Check Status in Responders', file:'EN/15-Dispatch Unit, Change Status and Check status in Responders.wmv'},
+    es:{title:'Despachar Unidad, Cambiar Estatus y Respondientes',   file:'ES/15-Despachar unidad, cambiar estatus y respondientes.wmv'},
+    desc:'Showing how to manage dispatching units including choosing unit, status updates, filtering units list, attach event to unit'},
+
+  {num:16, cat:'events', dur:'2:16',
+    en:{title:'Add Images, Objects, Cameras and Clips',     file:'EN/16. Add images, objects, cameras and clips.mp4'},
+    es:{title:'Añadir Imágenes, Objetos, Cámaras y Video', file:'ES/16. Add Imágenes, objetos, cámaras y video.mp4'},
+    desc:'Showing adding resources including creating new objects or object from list'},
+
+  {num:17, cat:'events', dur:'2:02',
+    en:{title:'Group Events',                               file:'EN/17. Group Events.mp4'},
+    es:{title:'Agrupar Eventos',                            file:'ES/17. Agrupar Eventos.mp4'},
+    desc:'Showing grouping and creating parent event form. Also include adding event to existing group'},
+
+  {num:18, cat:'events', dur:'2:15',
+    en:{title:'Assign and Share Events',                    file:'EN/18. Assigned and Share Events.mp4'},
+    es:{title:'Asignar y Compartir Eventos',                file:'ES/18 . Asignar y Compartir Eventos.mp4'},
+    desc:'Showing assigning an event to an operator and how to share an event to a different org'},
+
+  {num:19, cat:'events', dur:'1:26',
+    en:{title:'Close an Event with Closing Code',           file:'EN/19. Close an event with closing code - Close an event as a false alarm..mp4'},
+    es:{title:'Cerrar Evento con Código de Cierre',         file:'ES/19-Cerrar Evento con Código de Cierre- Cerrar Evento como Falsa Alarma.mp4'},
+    desc:'Showing both closing with code or with false alarm. Showing all screens release event after close'},
+
+  {num:20, cat:'events', dur:'2:39',
+    en:{title:'Search Closed Event – Reopen and Change Closing Code', file:'EN/20. Search for a closed event, reopen and change closin.mp4'},
+    es:{title:'Buscar Eventos Cerrados, Reabrir y Cambiar Código de Cierre', file:'ES/20. Buscar eventos cerrados, reabrir y cambiar código de cierre.mp4'},
+    desc:'Showing how to query events in the data screen. Also showing how to save query settings or clear them'},
+
+  {num:21, cat:'events', dur:'2:00',
+    en:{title:'Locate and Search Nearby Sensor',            file:'EN/21. Locate and search nearby sensor.mp4'},
+    es:{title:'Localizar y Buscar Sensores Cercanos en el Mapa', file:'ES/21. Localizar y Buscar Sensores Cercanos en el Mapa.mp4'},
+    desc:'Showing locating event on the map, and searching sensors nearby according to radius'},
+
+  // ── VIDEO 22–38 ────────────────────────────────────────────────────────
+  {num:22, cat:'video', dur:'2:20',
+    en:{title:'Overview Video Screen',                      file:'EN/22-Overview Video Screen.mp4'},
+    es:{title:'Overview Pantalla de Video',                 file:'ES/22-Overview Pantalla de Video.mp4'},
+    desc:'Reviewing the video screen and common actions including searching camera, using timeline and changing layout'},
+
+  {num:23, cat:'video', dur:'2:14',
+    en:{title:'Camera List',                                file:'EN/23-Camera list.mp4'},
+    es:{title:'Lista de Cámaras',                           file:'ES/23-Lista de camaras.mp4'},
+    desc:'Explaining the logic behind camera names, reviewing camera status'},
+
+  {num:24, cat:'video', dur:'1:42',
+    en:{title:'Add a Page',                                 file:'EN/24-Add a page.mp4'},
+    es:{title:'Añadir una Página',                          file:'ES/24-Añadir una pagina.mp4'},
+    desc:'Explaining pages logic and showing key functions'},
+
+  {num:25, cat:'video', dur:'1:53',
+    en:{title:'Show, Change and Delete a Page',             file:'EN/25-Show, change and delete a page.mp4'},
+    es:{title:'Mostrar, Editar y Borrar Páginas',           file:'ES/25-Mostrar, editar y borrar paginas.mp4'},
+    desc:'Showing how to change and save changes in a page'},
+
+  {num:26, cat:'video', dur:'2:39',
+    en:{title:'Show Live Video',                            file:'EN/26-Show live video.mp4'},
+    es:{title:'Mostrar Video en Vivo',                      file:'ES/26-Mostrar video en vivo.mp4'},
+    desc:'Showing how to open live video, title bar and basic functions (replay, pin etc.)'},
+
+  {num:27, cat:'video', dur:'1:50',
+    en:{title:'Playback by Time',                           file:'EN/27-Playback by time.mp4'},
+    es:{title:'Reproducción por Tiempo',                    file:'ES/27-Reproducción por tiempo.mp4'},
+    desc:'Showing how to set playback time and navigate it'},
+
+  {num:28, cat:'video', dur:'2:09',
+    en:{title:'Playback by Bookmark',                       file:'EN/28-Playback by bookmark.mp4'},
+    es:{title:'Reproducción por Marcador',                  file:'ES/28-Reproducción por marcador.mp4'},
+    desc:'Showing how to get to playback menu, choosing a bookmark and display on the video screen'},
+
+  {num:29, cat:'video', dur:'2:40',
+    en:{title:'Video Playback Controls',                    file:'EN/29-Video playback controls.mp4'},
+    es:{title:'Controles de Reproducción de Video',         file:'ES/29-Controles de reproducción de video.mp4'},
+    desc:'Demonstrating the controls for playback video'},
+
+  {num:30, cat:'video', dur:'1:29',
+    en:{title:'Add Bookmark',                               file:'EN/30-Add BookMark.mp4'},
+    es:{title:'Agregar Marcador',                           file:'ES/30-Agregar marcador.mp4'},
+    desc:'Showing how to add and edit bookmarks'},
+
+  {num:31, cat:'video', dur:'0:58',
+    en:{title:'Create Snapshot',                            file:'EN/31-Create Snapshot.mp4'},
+    es:{title:'Crear Instantánea',                          file:'ES/31-Crear Instantánea.mp4'},
+    desc:'Showing all options to create a snapshot'},
+
+  {num:32, cat:'video', dur:'2:41',
+    en:{title:'Create a Tour',                              file:'EN/32-Create a tour.mp4'},
+    es:{title:'Crear Recorrido',                            file:'ES/32-Crear recorrido.mp4'},
+    desc:'Explaining how tour works, how to create it and how to set the cameras within the tour'},
+
+  {num:33, cat:'video', dur:'1:55',
+    en:{title:'Show a Tour',                                file:'EN/33-Show a tour.mp4'},
+    es:{title:'Mostrar Recorrido',                          file:'ES/33-Mostrar recorrido.mp4'},
+    desc:'Showing how to display a tour from the video screen and manage it'},
+
+  {num:34, cat:'video', dur:'2:22',
+    en:{title:'Export Video',                               file:'EN/34-Export video.mp4'},
+    es:{title:'Exportar Video',                             file:'ES/34-Exportar video.mp4'},
+    desc:'Explaining how to export a video from a playback using the timeline functions'},
+
+  {num:35, cat:'video', dur:'1:40',
+    en:{title:'Manipulate PTZ Camera',                      file:'EN/35-Manipulate PTZ Camera.mp4'},
+    es:{title:'Manipular Cámara PTZ',                       file:'ES/35-Manipular Cámara PTZ.mp4'},
+    desc:'Showing how to control a PTZ camera'},
+
+  {num:36, cat:'video', dur:'1:13',
+    en:{title:'Create a Preset',                            file:'EN/36-Create a preset.mp4'},
+    es:{title:'Crear un Predefinido',                       file:'ES/36-Crear un predefinido.mp4'},
+    desc:'Explaining how to create a preset on a PTZ camera'},
+
+  {num:37, cat:'video', dur:'1:05',
+    en:{title:'Modify or Delete a Preset',                  file:'EN/37-Modify or delete a preset.mp4'},
+    es:{title:'Modificar / Borrar Predefinido',             file:'ES/37-Modificar_Borrar predefinido.mp4'},
+    desc:'Showing how to edit or delete an existing PTZ preset'},
+
+  {num:38, cat:'video', dur:'1:04',
+    en:{title:'Camera Status and Malfunction',              file:'EN/38. Cameras status and mal function.mp4'},
+    es:{title:'Estatus de Cámaras y Mal Funcionamiento',    file:'ES/38. Estatus de cámaras y reportar mal funcionamiento.mp4'},
+    desc:'Reviewing camera status and showing how to report a malfunction'},
+
+  // ── LISTS 39–43 ────────────────────────────────────────────────────────
+  {num:39, cat:'lists', dur:'2:27',
+    en:{title:'Add, Edit and Delete a List',                file:'EN/39. Add, edit and delete a list.mp4'},
+    es:{title:'Añadir, Editar y Eliminar Lista',            file:'ES/39. Añadir, Editar y Eliminar Lista.mp4'},
+    desc:'Explaining what is a list, how to create it and how to edit and delete it'},
+
+  {num:40, cat:'lists', dur:'2:14',
+    en:{title:'Share a List',                               file:'EN/40. Share a List.mp4'},
+    es:{title:'Compartir Lista',                            file:'ES/40. Compartir Lista.mp4'},
+    desc:'Showing how to share a list between orgs and control permissions'},
+
+  {num:41, cat:'lists', dur:'2:19',
+    en:{title:'Add / Edit a Suspicious Vehicle',            file:'EN/41-Add_Edit a suspicious vehicle.mp4'},
+    es:{title:'Añadir / Editar un Vehículo Sospechoso',    file:'ES/41-Añadir_Editar un vehiculo sospechoso.mp4'},
+    desc:'Showing how to add and edit a vehicle to a list'},
+
+  {num:42, cat:'lists', dur:'1:46',
+    en:{title:'Move and Delete Suspicious Vehicle',         file:'EN/42. Move and Delete Suspicious vehicle.mp4'},
+    es:{title:'Mover y Borrar Vehículo Sospechoso',         file:'ES/42. Mover y Borrar Vehículo Sospechoso.mp4'},
+    desc:'Showing how to delete a vehicle from the list or move it to a different list'},
+
+  {num:43, cat:'lists', dur:'0:56',
+    en:{title:'Set as Recovered Vehicle',                   file:'EN/43-Set as Recovered vehicle.mp4'},
+    es:{title:'Establecer como Vehículo Recuperado',        file:'ES/43-Establecer como vehículo recuperado.mp4'},
+    desc:'Shows how to set a vehicle as recovered'},
+
+  // ── MAP 44–55 ──────────────────────────────────────────────────────────
+  {num:44, cat:'map', dur:'1:08',
+    en:{title:'2D / 3D and Orientation Map',                file:'EN/44-2D_3D and Orientation map.mp4'},
+    es:{title:'Mapa 2D / 3D y Mapa de Orientación',        file:'ES/44-Mapa 2D_3D y mapa de orientación.mp4'},
+    desc:'Showing the 2D and 3D orientation'},
+
+  {num:45, cat:'map', dur:'1:19',
+    en:{title:'Create a Site',                              file:'EN/45. Create a site.mp4'},
+    es:{title:'Crear un Sitio',                             file:'ES/45. Crear un sitio.mp4'},
+    desc:'Showing basic function of creating a site, editing it and deleting it'},
+
+  {num:46, cat:'map', dur:'1:29',
+    en:{title:'Create a Placemark',                         file:'EN/46. Create a Placemark.mp4'},
+    es:{title:'Crear Marca de Posición',                    file:'ES/46. Crear marca de posición.mp4'},
+    desc:'Similar to site, showing the same functions for placemark'},
+
+  {num:47, cat:'map', dur:'2:32',
+    en:{title:'Take a Measurement in the Map',              file:'EN/47-Take a measurement in the map.mp4'},
+    es:{title:'Tomar una Medida en el Mapa',                file:'ES/47-Tomar una medida en el mapa.mp4'},
+    desc:'Showing how to measure straight lines on the map'},
+
+  {num:48, cat:'map', dur:'2:49',
+    en:{title:'Show Sensors (Zone, Covering and Radius)',   file:'EN/48-Show sensors (zone, covering and radius).mp4'},
+    es:{title:'Mostrar Sensores (Zona, Cobertura, Radio)',  file:'ES/48-Mostrar sensores(zona, cobertura, radio).mp4'},
+    desc:'Showing how to display sensors over the map according to zones, specific location or by proximity'},
+
+  {num:49, cat:'map', dur:'1:57',
+    en:{title:'Show Entities (Zone, Site, Placemark, GIS Layer)', file:'EN/49-Show entities (zone, site, placemark, GIS layer).mp4'},
+    es:{title:'Mostrar Entidades (Zona, Sitio, Marca, Capa GIS)', file:'ES/49-Mostrar entidades (zona, sitio, marca de lugar, capa GIS).mp4'},
+    desc:'Showing how to show layers of different entities. Reviews the different layer options'},
+
+  {num:50, cat:'map', dur:'1:42',
+    en:{title:'Map Search (Layers, Sensor, Street, Coordinates)', file:'EN/50-MAP Search (Layers, Sensor, Street, Coordinates).mp4'},
+    es:{title:'Localizar en el Mapa (Capas, Sensores, Calles, Coordenadas)', file:'ES/50-Localizar en el mapa (Capas, Sensores, Calles, Coordenadas).mp4'},
+    desc:'Showing the search fields in the USAP screen'},
+
+  {num:51, cat:'map', dur:'2:19',
+    en:{title:'Show Video from Map',                        file:'EN/51. Show video from map.mp4'},
+    es:{title:'Mostrar Video Desde Mapa',                   file:'ES/51. Mostrar video desde mapa.mp4'},
+    desc:'Showing how to display videos directly from the map'},
+
+  {num:52, cat:'map', dur:'2:02',
+    en:{title:'Show or Hide FOV',                           file:'EN/52. Show or Hide FOV.mp4'},
+    es:{title:'Mostrar y Ocultar FOV',                      file:'ES/52. Mostrar y Ocultar FOV.mp4'},
+    desc:'Showing how to show/hide FOV'},
+
+  {num:53, cat:'map', dur:'2:43',
+    en:{title:'Create and Delete Static Layer',             file:'EN/53. Create and delete estatic layer.mp4'},
+    es:{title:'Crear y Borrar Capa Estática',               file:'ES/53. Crear y Borrar Capa Estática.mp4'},
+    desc:'Showing how to use advanced search and creating a custom layer and display it on the map'},
+
+  {num:54, cat:'map', dur:'1:53',
+    en:{title:'Create and Delete Dynamic Layer',            file:'EN/54-Create and Delete a Dinamic Layer.mp4'},
+    es:{title:'Crear y Borrar una Capa Dinámica',           file:'ES/54-Crear y Borrar una Capa Dinámica.mp4'},
+    desc:'Showing how to create a dynamic layer through the USAP screen'},
+
+  {num:55, cat:'map', dur:'1:16',
+    en:{title:'Create, Show and Delete Heat Map',           file:'EN/55-Create, show, delete heat map.mp4'},
+    es:{title:'Crear, Mostrar y Ocultar Mapa de Calor',    file:'ES/55-Crear, mostrar, ocultar mapa de calor.mp4'},
+    desc:'Showing how to create and control a heat map of a layer'},
+
+  // ── SHIFT MANAGEMENT 56–67 ─────────────────────────────────────────────
+  {num:56, cat:'shift', dur:'3:08',
+    en:{title:'Step Up to Shift Manager',                   file:'EN/56-Step up to Shift Manager.mp4'},
+    es:{title:'Subir a Jefe de Turno',                      file:'ES/56-Subir a jefe de turno.mp4'},
+    desc:'Showing the shift management screen and reviewing its data and functions. Also showing procedures, rules, reports and assigning tasks to operators'},
+
+  {num:57, cat:'shift', dur:'2:07',
+    en:{title:'User Zone Allocation',                       file:'EN/57. User Zone Allocation.mp4'},
+    es:{title:'Asignación de Zona a Usuario',               file:'ES/57. Asignación de zona a usuario.mp4'},
+    desc:'Closer look on how to assign, reassign and delete zones to operators'},
+
+  {num:58, cat:'shift', dur:'2:17',
+    en:{title:'Reports',                                    file:'EN/58. Reports .mp4'},
+    es:{title:'Reportes',                                   file:'ES/58. Reportes .mp4'},
+    desc:'Showing how to create and filter reports'},
+
+  {num:59, cat:'shift', dur:'1:49',
+    en:{title:'Dashboards',                                 file:'EN/59-Dashboards.wmv'},
+    es:{title:'Dashboards',                                 file:'ES/59-Dashboards.wmv'},
+    desc:'Reviewing the dashboard screens and their content. Also showing how to operate the filters'},
+
+  {num:60, cat:'shift', dur:'2:36',
+    en:{title:'Sensor Health Dashboard',                    file:'EN/60-Sensor health dashboard.mp4'},
+    es:{title:'Tablero de Salud de Sensores',               file:'ES/60-Tablero de salud de sensores.mp4'},
+    desc:'Reviewing the sensor health page and the components in it'},
+
+  {num:61, cat:'shift', dur:'2:01',
+    en:{title:'Spot Vehicle',                               file:'EN/61-Spot Vehicle.mp4'},
+    es:{title:'Detectar Vehículo',                          file:'ES/61-Detectar Vehículo.mp4'},
+    desc:'Showing how to set up a spot vehicle rule and all the form fields'},
+
+  {num:62, cat:'shift', dur:'1:53',
+    en:{title:'Find Vehicle',                               file:'EN/62-Find Vehicle.mp4'},
+    es:{title:'Buscar Vehículo',                            file:'ES/62-Buscar vehículo.mp4'},
+    desc:'Showing how to set up a find vehicle rule'},
+
+  {num:63, cat:'shift', dur:'1:27',
+    en:{title:'C-Share Rule',                               file:'EN/63-C-Share Rule.mp4'},
+    es:{title:'Regla C-Share',                              file:'ES/63-Regla C-Share.mp4'},
+    desc:'Showing how to set up a C-Share rule'},
+
+  {num:64, cat:'shift', dur:'1:34',
+    en:{title:'CAD Rule',                                   file:'EN/64-CAD Rule.mp4'},
+    es:{title:'Regla CAD',                                  file:'ES/64-Regla CAD.mp4'},
+    desc:'Showing how to set up a CAD rule'},
+
+  {num:65, cat:'shift', dur:'1:36',
+    en:{title:'C-React Rule',                               file:'EN/65-C-React Rule.mp4'},
+    es:{title:'Regla C-React',                              file:'ES/65-Regla C-React.mp4'},
+    desc:'Explaining what is C-React and showing how to set up a C-React rule'},
+
+  {num:66, cat:'shift', dur:'2:03',
+    en:{title:'LPR Rules',                                  file:'EN/66-LPR Rules.mp4'},
+    es:{title:'Reglas LPR',                                 file:'ES/66-Reglas LPR.mp4'},
+    desc:'Reviewing the process of setting up LPR rules'},
+
+  {num:67, cat:'shift', dur:'2:30',
+    en:{title:'Activate, Deactivate and Delete Rule',       file:'EN/67. Activate, deactivate and delete rule.mp4'},
+    es:{title:'Activar, Desactivar y Borrar Regla',         file:'ES/67. Activar, Desactivar y Borrar Regla.mp4'},
+    desc:'Reviewing the rules screen, the different columns and the editing options'},
+
+  // ── INVESTIGATION 68–69 ────────────────────────────────────────────────
+  {num:68, cat:'investigation', dur:'2:12',
+    en:{title:'Create, Save and Open Case',                 file:'EN/68 Create, Save and Open Case.mp4'},
+    es:{title:'Crear, Guardar y Abrir Caso de Investigación', file:'ES/68 Crear, Guardar y Abrir Caso de Investigación.mp4'},
+    desc:'Showing how to create a new case as an investigator'},
+
+  {num:69, cat:'investigation', dur:'2:05',
+    en:{title:'Detections Search – Add Artifact',           file:'EN/69. Detections search, Add artifact.mp4'},
+    es:{title:'Búsqueda de Detecciones – Añadir Artefactos',file:'ES/69. Búsqueda de detecciones. Añadir artefactos.mp4'},
+    desc:'Closer look on the components of a case — detections and artifacts. Showing how to search and add new'},
+];
+
+// New feature update videos (no number, bilingual)
+const NEW_VIDEOS = [
+  {cat:'new',
+    en:{title:'AVL Idling Rule',       file:'New Feature Update/EN/AVL Idling rule tutorial EN.mp4'},
+    es:{title:'Regla AVL Idling',      file:'New Feature Update/ES/AVL Idling Rule - ES Tutorial.mp4'},
+    desc:'Tutorial on setting up the AVL Idling rule — detects when a vehicle idles beyond a defined threshold'},
+  {cat:'new',
+    en:{title:'Geofencing Rule',       file:'New Feature Update/EN/Geofencing rule tutorial EN.mp4'},
+    es:{title:'Regla de Geofencing',   file:'New Feature Update/ES/Geofencing rule tutorial ES.mp4'},
+    desc:'Tutorial on configuring a Geofencing rule — triggers alerts when units enter or exit defined zones'},
+];
+
+// ── State ──────────────────────────────────────────────────────────────────
+let lang = 'en';
+let activeCat = 'all';
+
+function setLang(l) {
+  lang = l;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase() === l));
+  render();
+}
+
+function setCat(c) {
+  activeCat = c;
+  document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.cat === c));
+  render();
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function highlight(text, q) {
+  if (!q) return esc(text);
+  const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')', 'gi');
+  return esc(text).replace(re, '<mark>$1</mark>');
+}
+
+function fileHref(path) {
+  const encoded = path.split('/').map(encodeURIComponent).join('/');
+  return BASE_URL ? BASE_URL.replace(/\/$/, '') + '/' + encoded : encoded;
+}
+
+function copyNum(n) {
+  navigator.clipboard.writeText(String(n)).catch(() => {});
+  const el = document.getElementById('badge-' + n);
+  if (el) { const orig = el.textContent; el.textContent = '✓'; setTimeout(() => { el.textContent = orig; }, 900); }
+}
+
+function buildCard(v, q) {
+  const data = v[lang] || v.en;
+  const numStr = v.num != null ? String(v.num).padStart(2, '0') : null;
+  const cc = 'cat-' + v.cat;
+  const title = highlight(data.title, q);
+  const desc  = highlight(v.desc || '', q);
+  const badge = numStr
+    ? `<div class="num-badge ${cc}" id="badge-${v.num}" onclick="copyNum(${v.num})" title="Click to copy reference #${v.num}">${numStr}</div>`
+    : `<div class="num-badge ${cc}" style="cursor:default;font-size:.6rem;text-align:center;line-height:1.2;padding:4px">NEW</div>`;
+  const dur = v.dur ? `<span class="card-dur">⏱ ${v.dur}</span>` : '';
+  return `<div class="card">
+    <div class="card-top">
+      ${badge}
+      <div class="card-info">
+        <span class="cat-tag ${cc}">${CAT_LABELS[v.cat]}</span>
+        <div class="card-title">${title}</div>
+        ${dur}
+      </div>
+    </div>
+    ${v.desc ? `<div class="card-desc">${desc}</div>` : ''}
+    <div class="card-actions">
+      <a class="btn-play" href="${fileHref(data.file)}" target="_blank">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        Open Video
+      </a>
+    </div>
+  </div>`;
+}
+
+function render() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+
+  const mainMatches = VIDEOS.filter(v => {
+    if (activeCat !== 'all' && activeCat !== v.cat) return false;
+    if (!q) return true;
+    const d = v[lang] || v.en;
+    return String(v.num).includes(q) || d.title.toLowerCase().includes(q) || (v.desc||'').toLowerCase().includes(q);
+  });
+
+  const newMatches = NEW_VIDEOS.filter(v => {
+    if (activeCat !== 'all' && activeCat !== 'new') return false;
+    if (!q) return true;
+    const d = v[lang] || v.en;
+    return d.title.toLowerCase().includes(q) || (v.desc||'').toLowerCase().includes(q);
+  });
+
+  const total = mainMatches.length + newMatches.length;
+  let html = '';
+
+  if (mainMatches.length) {
+    html += `<div class="section-head">Training Videos (${mainMatches.length})</div><div class="video-grid">`;
+    html += mainMatches.map(v => buildCard(v, q)).join('');
+    html += '</div>';
+  }
+
+  if (newMatches.length) {
+    html += `<div class="section-head">New Feature Updates (${newMatches.length})</div><div class="video-grid">`;
+    html += newMatches.map(v => buildCard(v, q)).join('');
+    html += '</div>';
+  }
+
+  if (!total) {
+    html = `<div class="video-grid"><div class="empty">
+      <svg width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" style="margin-bottom:16px;opacity:.4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <h3>No videos match "${esc(q)}"</h3>
+      <p>Try a different keyword, category, or video number.</p>
+    </div></div>`;
+  }
+
+  document.getElementById('output').innerHTML = html;
+
+  const catLabel = activeCat === 'all' ? 'all categories' : CAT_LABELS[activeCat];
+  document.getElementById('results-bar').innerHTML = q
+    ? `Showing <strong>${total}</strong> result${total !== 1 ? 's' : ''} for "<strong>${esc(q)}</strong>" in ${catLabel}`
+    : `<strong>${total}</strong> video${total !== 1 ? 's' : ''} &nbsp;·&nbsp; Click a number badge to copy the reference ID`;
+}
+
+// Build filter pills
+const pillsEl = document.getElementById('pills');
+CATS.forEach(c => {
+  const btn = document.createElement('button');
+  btn.className = 'pill' + (c.id === 'all' ? ' active' : '');
+  btn.dataset.cat = c.id;
+  btn.textContent = c.label;
+  btn.onclick = () => setCat(c.id);
+  pillsEl.appendChild(btn);
+});
+
+render();
+</script>
+</body>
+</html>
